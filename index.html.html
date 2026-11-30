@@ -1,0 +1,1866 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab Hidrokarbon: Alkana, Alkena &amp; Alkuna</title>
+
+  <script>
+    // =========================================================================
+    // KONFIGURASI DOSEN (TEMPEL URL WEB APP GOOGLE APPS SCRIPT DI BAWAH INI)
+    // =========================================================================
+    const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbwEZVXPLW0IKd7wqMEvj9Fq1ppp7SVlpMhTMH3gQpWxq0sv5ji7VhXgXC4gvITdKd-A/exec";
+    const EXAM_DURATION_MINUTES = 20;
+    const MAX_TAB_VIOLATIONS = 2;
+  </script>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Fira Code -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Tone.js untuk efek suara sintetis tanpa file eksternal -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['Fira Code', 'monospace']
+          },
+          colors: {
+            forest: '#163828',
+            forestDeep: '#0F271B',
+            sage: '#4A725D',
+            sageLight: '#E3EDE7',
+            cream: '#F8F7F2',
+            creamDark: '#ECE9DF',
+            amberAccent: '#D97706',
+            amberLight: '#FEF3C7'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F8F7F2;
+      color: #1A241E;
+      overflow-x: hidden;
+    }
+    .btn-tactile {
+      transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+    .btn-tactile:active {
+      transform: scale(0.97);
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(8px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-pop {
+      animation: popIn 0.25s ease-out forwards;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.35s ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOAST NOTIFICATION (Pengganti alert()) -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- HEADER BERSIH KHUSUS MAHASISWA                                        -->
+  <!-- ===================================================================== -->
+  <header class="bg-forest text-cream shadow-md sticky top-0 z-40 border-b border-sage/30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand / Judul Aplikasi -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amberAccent text-white flex items-center justify-center text-lg shadow-sm shrink-0">
+          <i class="fa-solid fa-flask-vial"></i>
+        </div>
+        <div>
+          <h1 class="font-extrabold text-base sm:text-lg tracking-tight leading-tight text-cream">
+            Lab Hidrokarbon: Alkana, Alkena &amp; Alkuna
+          </h1>
+          <p class="text-[11px] sm:text-xs text-sageLight font-medium">
+            Kimia Terapan &amp; Teknik Sipil
+          </p>
+        </div>
+      </div>
+
+      <!-- Status Peserta & Kontrol Audio -->
+      <div class="flex items-center gap-2.5">
+        <div id="header-student-pill" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-forestDeep/85 border border-sage/30 text-xs text-sageLight">
+          <i class="fa-solid fa-user-graduate text-amberLight"></i>
+          <span id="header-student-label" class="font-semibold">Peserta Belum Terdaftar</span>
+        </div>
+
+        <button onclick="app.toggleSound()" title="Suara Efek" class="p-2.5 rounded-xl bg-forestDeep/80 hover:bg-sage/40 text-cream border border-sage/30 transition btn-tactile">
+          <i id="sound-icon" class="fa-solid fa-volume-high text-xs sm:text-sm"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigasi 4 Tab Utama -->
+    <nav id="main-tabs-bar" class="bg-forestDeep/90 border-t border-sage/20">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 flex overflow-x-auto gap-1.5 py-1.5">
+        <button id="tab-btn-1" onclick="app.switchTab(1)" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap transition bg-cream text-forest shadow-xs">
+          <i id="tab1-icon" class="fa-solid fa-bolt text-amberAccent"></i>
+          <span>1. Klasifikasi Cepat</span>
+        </button>
+        <button id="tab-btn-2" onclick="app.switchTab(2)" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap transition text-sageLight hover:bg-sage/20">
+          <i id="tab2-icon" class="fa-solid fa-diagram-project text-amberLight"></i>
+          <span>2. Rakit Struktur &amp; IUPAC</span>
+        </button>
+        <button id="tab-btn-3" onclick="app.switchTab(3)" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap transition text-sageLight hover:bg-sage/20">
+          <i id="tab3-icon" class="fa-solid fa-book-open text-amberLight"></i>
+          <span>3. Glosarium &amp; Materi</span>
+        </button>
+        <button id="tab-btn-4" onclick="app.switchTab(4)" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap transition text-sageLight hover:bg-sage/20">
+          <i id="tab4-icon" class="fa-solid fa-shield-halved text-amberLight"></i>
+          <span>4. Ujian Evaluasi (16 Soal)</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL PERINGATAN ANTI-CHEAT PINDAH TAB                                -->
+  <!-- ===================================================================== -->
+  <div id="modal-anticheat" class="hidden fixed inset-0 z-50 bg-red-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl border-4 border-red-600 animate-shake space-y-4">
+      <div class="w-16 h-16 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center text-3xl mx-auto">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <span class="inline-block px-3 py-1 rounded-full bg-red-600 text-white text-xs font-extrabold uppercase tracking-wider">
+        Peringatan Pengawas Ujian
+      </span>
+      <h3 class="text-xl sm:text-2xl font-extrabold text-gray-900">Terdeteksi Meninggalkan Layar Ujian!</h3>
+      <p id="anticheat-reason-text" class="text-xs sm:text-sm text-gray-700 leading-relaxed">
+        Anda terdeteksi berpindah tab atau keluar dari jendela browser saat ujian berlangsung. Pelanggaran ini tercatat pada laporan hasil ujian Anda.
+      </p>
+      <div class="bg-red-50 border border-red-200 rounded-xl p-3 font-mono text-xs font-bold text-red-700">
+        Pelanggaran Tercatat: <span id="anticheat-counter">1 / 2</span> (Pelanggaran ke-3 Auto-Submit)
+      </div>
+      <button onclick="examMode.closeWarningModal()" class="w-full py-3.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm shadow-md btn-tactile">
+        Saya Mengerti &amp; Kembali Mengerjakan
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- KONTEN UTAMA                                                          -->
+  <!-- ===================================================================== -->
+  <main class="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+    <!-- =================================================================== -->
+    <!-- KARTU IDENTITAS WAJIB MAHASISWA                                     -->
+    <!-- =================================================================== -->
+    <section id="student-identity-card" class="bg-white rounded-3xl p-5 sm:p-6 border border-sage/25 shadow-xs animate-pop">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-forest text-amberLight flex items-center justify-center text-xs">
+              <i class="fa-solid fa-id-card"></i>
+            </span>
+            <h2 class="font-extrabold text-sm sm:text-base text-forest">Identitas Mahasiswa (Wajib Diisi Sebelum Memulai)</h2>
+          </div>
+          <p class="text-xs text-gray-500">
+            Isi Nama Lengkap dan NIM / Kelas terlebih dahulu untuk membuka akses permainan latihan maupun Ujian Evaluasi.
+          </p>
+        </div>
+
+        <div id="identity-form-row" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-grow max-w-2xl">
+          <input type="text" id="global-student-name" placeholder="Nama Lengkap Mahasiswa *"
+            class="flex-1 px-3.5 py-2.5 rounded-xl border border-sage/30 bg-cream/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-forest text-xs sm:text-sm font-medium" />
+          <input type="text" id="global-student-nim" placeholder="NIM / Kelas (Contoh: 240511088 / Sipil B) *"
+            onkeydown="if(event.key==='Enter') app.saveStudentIdentity()"
+            class="flex-1 px-3.5 py-2.5 rounded-xl border border-sage/30 bg-cream/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-forest text-xs sm:text-sm font-medium" />
+          <button onclick="app.saveStudentIdentity()" class="px-4 py-2.5 rounded-xl bg-forest hover:bg-forestDeep text-amberLight font-bold text-xs sm:text-sm whitespace-nowrap btn-tactile flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-check-circle"></i> Simpan Identitas
+          </button>
+        </div>
+
+        <div id="identity-locked-badge" class="hidden items-center justify-between sm:justify-end gap-3 bg-sageLight/60 px-4 py-2.5 rounded-2xl border border-sage/25">
+          <div class="text-xs">
+            <p class="font-extrabold text-forest" id="saved-name-display">-</p>
+            <p class="text-sage font-semibold" id="saved-nim-display">-</p>
+          </div>
+          <button id="btn-edit-identity" onclick="app.editStudentIdentity()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-cream text-forest border border-sage/30 text-xs font-bold btn-tactile">
+            Ubah
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: KLASIFIKASI CEPAT (MINI-GAME SORTIR NYAWA, WAKTU & COMBO)    -->
+    <!-- =================================================================== -->
+    <section id="section-tab-1" class="animate-pop space-y-5">
+      <!-- HUD Skor, Waktu, Nyawa & Combo -->
+      <div class="bg-forest text-cream rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3.5">
+          <div class="bg-forestDeep px-3.5 py-1.5 rounded-xl border border-sage/30 flex items-center gap-2">
+            <i class="fa-regular fa-clock text-amberAccent"></i>
+            <span id="g1-timer" class="font-mono font-bold text-sm sm:text-base">60s</span>
+          </div>
+          <div class="bg-forestDeep px-3.5 py-1.5 rounded-xl border border-sage/30 flex items-center gap-2">
+            <i class="fa-solid fa-heart text-red-400"></i>
+            <span id="g1-lives" class="font-mono font-bold text-sm sm:text-base tracking-widest">♥♥♥</span>
+          </div>
+          <div class="bg-forestDeep px-3.5 py-1.5 rounded-xl border border-sage/30 flex items-center gap-2">
+            <i class="fa-solid fa-star text-amberLight"></i>
+            <span class="text-xs text-sageLight">Skor:</span>
+            <span id="g1-score" class="font-mono font-bold text-sm sm:text-base">0</span>
+          </div>
+          <div class="bg-forestDeep px-3.5 py-1.5 rounded-xl border border-sage/30 flex items-center gap-2">
+            <i class="fa-solid fa-fire text-orange-400"></i>
+            <span id="g1-combo" class="font-mono font-bold text-xs sm:text-sm">Combo x1</span>
+          </div>
+        </div>
+        <button onclick="game1.startRound()" class="px-4 py-2 rounded-xl bg-amberAccent hover:bg-amber-700 text-white font-bold text-xs btn-tactile flex items-center gap-1.5">
+          <i class="fa-solid fa-rotate-right"></i> Mulai / Reset Permainan
+        </button>
+      </div>
+
+      <!-- Area Sortir Kartu Senyawa -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-xs border border-sage/20 text-center space-y-6">
+        <div class="space-y-1">
+          <span class="inline-block px-3 py-1 rounded-full bg-sageLight text-forest text-[11px] font-bold uppercase tracking-wider">
+            Mode Latihan 1 · Sortir Golongan Hidrokarbon
+          </span>
+          <p class="text-xs sm:text-sm text-gray-600">
+            Seret kartu senyawa ke wadah golongan yang tepat atau klik tombol wadah di bawah ini sebelum waktu &amp; nyawa habis!
+          </p>
+        </div>
+
+        <!-- Kartu Senyawa (Draggable) -->
+        <div id="g1-card" draggable="true" ondragstart="game1.onDragStart(event)"
+          class="max-w-md mx-auto bg-cream rounded-3xl p-7 border-2 border-forest/25 shadow-md space-y-2 cursor-grab active:cursor-grabbing select-none">
+          <span id="g1-card-tag" class="inline-block px-3 py-1 rounded-full bg-sageLight text-forest text-[11px] font-bold uppercase">
+            Rumus Molekul
+          </span>
+          <div id="g1-card-formula" class="font-mono text-3xl sm:text-4xl font-extrabold text-forest tracking-wide py-2">
+            C<sub>4</sub>H<sub>10</sub>
+          </div>
+          <p id="g1-card-hint" class="text-xs sm:text-sm text-gray-600 font-medium">
+            Gas komponen utama bahan bakar LPG
+          </p>
+        </div>
+
+        <!-- 3 Wadah Tujuan (Dropzone + Clickable) -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto">
+          <button onclick="game1.answer('alkana')" ondragover="event.preventDefault()" ondrop="game1.onDrop(event, 'alkana')"
+            class="p-5 rounded-2xl border-2 border-dashed border-forest/35 bg-sageLight/40 hover:bg-forest hover:text-cream hover:border-solid transition btn-tactile">
+            <p class="text-lg font-extrabold">ALKANA</p>
+            <p class="font-mono text-xs opacity-80 mt-0.5">C<sub>n</sub>H<sub>2n+2</sub> · Tunggal (–)</p>
+          </button>
+          <button onclick="game1.answer('alkena')" ondragover="event.preventDefault()" ondrop="game1.onDrop(event, 'alkena')"
+            class="p-5 rounded-2xl border-2 border-dashed border-amberAccent/45 bg-amberLight/50 hover:bg-amberAccent hover:text-white hover:border-solid transition btn-tactile">
+            <p class="text-lg font-extrabold">ALKENA</p>
+            <p class="font-mono text-xs opacity-80 mt-0.5">C<sub>n</sub>H<sub>2n</sub> · Rangkap 2 (=)</p>
+          </button>
+          <button onclick="game1.answer('alkuna')" ondragover="event.preventDefault()" ondrop="game1.onDrop(event, 'alkuna')"
+            class="p-5 rounded-2xl border-2 border-dashed border-sage/45 bg-cream hover:bg-sage hover:text-white hover:border-solid transition btn-tactile">
+            <p class="text-lg font-extrabold">ALKUNA</p>
+            <p class="font-mono text-xs opacity-80 mt-0.5">C<sub>n</sub>H<sub>2n-2</sub> · Rangkap 3 (≡)</p>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: LAB RAKIT STRUKTUR & NAMA IUPAC (C1–C8 SVG DINAMIS)          -->
+    <!-- =================================================================== -->
+    <section id="section-tab-2" class="hidden animate-pop space-y-5">
+      <!-- Banner Tantangan -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-sage/20 shadow-xs flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-amberAccent">
+              Tantangan Molekul <span id="g2-challenge-idx">1</span> / 7
+            </span>
+            <span class="px-2.5 py-0.5 rounded-full bg-sageLight text-forest font-mono text-xs font-bold">
+              Skor Lab: <span id="g2-score-val">0</span>
+            </span>
+          </div>
+          <h3 class="text-lg sm:text-xl font-extrabold text-forest mt-1">
+            Target Struktur: <span id="g2-target-name" class="font-mono text-amberAccent underline decoration-2">2-metilbutana</span>
+          </h3>
+          <p id="g2-target-desc" class="text-xs text-gray-500 mt-0.5">
+            Sesuaikan jumlah rantai induk (C1–C8), jenis ikatan, posisi rangkap, serta cabang metil/etil.
+          </p>
+        </div>
+        <button onclick="game2.nextChallenge()" class="px-4 py-2.5 rounded-xl bg-cream hover:bg-creamDark text-forest font-bold text-xs border border-sage/30 btn-tactile">
+          Tantangan Berikutnya <i class="fa-solid fa-forward ml-1"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Kanvas SVG Dinamis -->
+        <div class="lg:col-span-7 bg-white rounded-3xl p-5 border border-sage/20 shadow-xs flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-sage">Visualisasi Rantai Karbon Dinamis (SVG)</span>
+            <span id="g2-live-formula" class="font-mono text-xs font-bold bg-sageLight text-forest px-3 py-1 rounded-full">C5H12</span>
+          </div>
+
+          <div class="w-full h-64 sm:h-72 bg-cream/60 rounded-2xl border border-sage/20 flex items-center justify-center overflow-hidden p-2">
+            <svg id="g2-molecule-svg" viewBox="0 0 720 270" class="w-full h-full"></svg>
+          </div>
+
+          <div class="mt-3 p-3.5 rounded-2xl bg-forest text-cream flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs text-sageLight">Penamaan IUPAC Otomatis:</span>
+            <span id="g2-live-iupac" class="font-mono font-bold text-sm sm:text-base text-amberLight">butana</span>
+          </div>
+        </div>
+
+        <!-- Panel Kontrol Builder -->
+        <div class="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 border border-sage/20 shadow-xs space-y-4">
+          <!-- 1. Panjang Rantai C1 - C8 -->
+          <div>
+            <div class="flex justify-between text-xs font-bold text-forest mb-1.5">
+              <span>1. Panjang Rantai Induk (C1 – C8)</span>
+              <span id="g2-len-val" class="font-mono text-amberAccent">4 Atom C (But-)</span>
+            </div>
+            <input type="range" id="g2-slider-len" min="1" max="8" value="4" oninput="game2.updateControls()"
+              class="w-full accent-forest cursor-pointer" />
+            <div class="flex justify-between text-[10px] font-mono text-gray-400 mt-1">
+              <span>C1</span><span>C2</span><span>C3</span><span>C4</span><span>C5</span><span>C6</span><span>C7</span><span>C8</span>
+            </div>
+          </div>
+
+          <!-- 2. Jenis Ikatan -->
+          <div>
+            <label class="block text-xs font-bold text-forest mb-1.5">2. Jenis Ikatan Rantai Utama</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button id="g2-bond-1" onclick="game2.setBond(1)" class="py-2 rounded-xl text-xs font-bold border-2 border-forest bg-forest text-cream">Tunggal (-ana)</button>
+              <button id="g2-bond-2" onclick="game2.setBond(2)" class="py-2 rounded-xl text-xs font-bold border-2 border-sage/25 bg-cream text-forest">Rangkap 2 (-ena)</button>
+              <button id="g2-bond-3" onclick="game2.setBond(3)" class="py-2 rounded-xl text-xs font-bold border-2 border-sage/25 bg-cream text-forest">Rangkap 3 (-una)</button>
+            </div>
+          </div>
+
+          <!-- 3. Posisi Ikatan Rangkap -->
+          <div id="g2-bond-pos-box" class="hidden">
+            <label class="block text-xs font-bold text-forest mb-1.5">3. Nomor Atom C Ikatan Rangkap</label>
+            <div id="g2-bond-pos-btns" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- 4. Gugus Cabang Metil / Etil -->
+          <div class="space-y-2">
+            <label class="block text-xs font-bold text-forest">4. Gugus Cabang Alkil</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button id="g2-btype-none" onclick="game2.setBranchType('none')" class="py-1.5 rounded-xl text-xs font-bold border border-forest bg-forest text-cream">Tanpa Cabang</button>
+              <button id="g2-btype-metil" onclick="game2.setBranchType('metil')" class="py-1.5 rounded-xl text-xs font-bold border border-sage/30 bg-cream text-forest">Metil (–CH₃)</button>
+              <button id="g2-btype-etil" onclick="game2.setBranchType('etil')" class="py-1.5 rounded-xl text-xs font-bold border border-sage/30 bg-cream text-forest">Etil (–C₂H₅)</button>
+            </div>
+            <div id="g2-branch-pos-box" class="hidden pt-1">
+              <span class="block text-[11px] font-semibold text-gray-500 mb-1">Pilih posisi atom C cabang:</span>
+              <div id="g2-branch-btns" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+
+          <button onclick="game2.verifyStructure()" class="w-full py-3.5 rounded-xl bg-amberAccent hover:bg-amber-700 text-white font-extrabold text-sm shadow-md btn-tactile flex items-center justify-center gap-2">
+            <i class="fa-solid fa-check-double"></i> Periksa Struktur Rancangan
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: GLOSARIUM & MATERI TERAPAN (TERKUNCI SAAT UJIAN BERLANGSUNG)  -->
+    <!-- =================================================================== -->
+    <section id="section-tab-3" class="hidden animate-pop space-y-6">
+      <div class="bg-forest text-cream rounded-3xl p-6 sm:p-8 shadow-sm space-y-4">
+        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sage/40 text-sageLight text-xs font-bold uppercase tracking-wider">
+          <i class="fa-solid fa-graduation-cap text-amberAccent"></i> Ringkasan Materi Komprehensif
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold leading-tight">
+          Konsep Hidrokarbon, 9 Gugus Fungsi &amp; Rekayasa Material Teknik Sipil
+        </h2>
+        <p class="text-xs sm:text-sm text-sageLight/90 leading-relaxed max-w-3xl">
+          Pelajari ringkasan konsep di bawah ini sebagai bekal sebelum mengerjakan <strong>Tab 4: Ujian Evaluasi (16 Soal)</strong>. Selama ujian berlangsung, akses ke tab materi ini dikunci secara otomatis.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+          <div class="bg-forestDeep/80 border border-sage/30 rounded-2xl p-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase text-amberLight">Alkana (Jenuh)</span>
+              <span class="font-mono font-bold text-sm text-white">C<sub>n</sub>H<sub>2n+2</sub></span>
+            </div>
+            <p class="text-xs text-sageLight mt-1.5">Ikatan tunggal (C–C), hibridasi <span class="font-mono">sp³</span>, tetrahedral (109,5°).</p>
+          </div>
+          <div class="bg-forestDeep/80 border border-sage/30 rounded-2xl p-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase text-amberLight">Alkena (Tak Jenuh)</span>
+              <span class="font-mono font-bold text-sm text-white">C<sub>n</sub>H<sub>2n</sub></span>
+            </div>
+            <p class="text-xs text-sageLight mt-1.5">Ikatan rangkap dua (C=C), hibridasi <span class="font-mono">sp²</span>, trigonal planar (120°).</p>
+          </div>
+          <div class="bg-forestDeep/80 border border-sage/30 rounded-2xl p-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase text-amberLight">Alkuna (Tak Jenuh)</span>
+              <span class="font-mono font-bold text-sm text-white">C<sub>n</sub>H<sub>2n-2</sub></span>
+            </div>
+            <p class="text-xs text-sageLight mt-1.5">Ikatan rangkap tiga (C≡C), hibridasi <span class="font-mono">sp</span>, linear (180°).</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Katenasi, Hibridasi & Ragam Rantai Karbon -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="bg-white rounded-3xl p-6 border border-sage/20 shadow-xs space-y-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-forest text-amberLight font-mono font-bold text-xs flex items-center justify-center">01</span>
+            <h3 class="font-extrabold text-base sm:text-lg text-forest">Katenasi &amp; Hibridasi Karbon</h3>
+          </div>
+          <p class="text-xs sm:text-sm text-gray-700 leading-relaxed">
+            <strong>Katenasi</strong> adalah kemampuan atom karbon membentuk ikatan kovalen C–C yang sangat kuat dan stabil dengan sesama atom karbon untuk membentuk rantai panjang, bercabang, maupun cincin tertutup.
+          </p>
+          <ul class="text-xs text-gray-700 space-y-2 bg-cream/70 p-3.5 rounded-2xl border border-sage/15">
+            <li><strong class="text-forest">sp³:</strong> 4 ikatan sigma (σ) tunggal, geometri tetrahedral (109,5°).</li>
+            <li><strong class="text-forest">sp²:</strong> 3 ikatan σ + 1 ikatan pi (π), trigonal planar (120°).</li>
+            <li><strong class="text-forest">sp:</strong> 2 ikatan σ + 2 ikatan π, geometri linear (180°).</li>
+          </ul>
+        </div>
+
+        <div class="bg-white rounded-3xl p-6 border border-sage/20 shadow-xs space-y-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-forest text-amberLight font-mono font-bold text-xs flex items-center justify-center">02</span>
+            <h3 class="font-extrabold text-base sm:text-lg text-forest">Ragam Rangkaian &amp; Klasifikasi Rantai</h3>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-sageLight/50 p-2.5 rounded-xl border border-sage/20"><strong>C Primer (1°):</strong> Mengikat 1 atom C lain (<span class="font-mono">–CH₃</span>).</div>
+            <div class="bg-sageLight/50 p-2.5 rounded-xl border border-sage/20"><strong>C Sekunder (2°):</strong> Mengikat 2 atom C lain (<span class="font-mono">–CH₂–</span>).</div>
+            <div class="bg-sageLight/50 p-2.5 rounded-xl border border-sage/20"><strong>C Tersier (3°):</strong> Mengikat 3 atom C lain (<span class="font-mono">&gt;CH–</span>).</div>
+            <div class="bg-sageLight/50 p-2.5 rounded-xl border border-sage/20"><strong>C Kuartener (4°):</strong> Mengikat 4 atom C lain (<span class="font-mono">&gt;C&lt;</span>).</div>
+          </div>
+          <ul class="text-xs text-gray-700 space-y-1.5 bg-cream/70 p-3.5 rounded-2xl border border-sage/15">
+            <li><strong>Alifatik:</strong> Rantai terbuka lurus atau bercabang (jenuh/tak jenuh).</li>
+            <li><strong>Alisiklik:</strong> Rantai tertutup cincin non-benzena (misal sikloheksana).</li>
+            <li><strong>Aromatik:</strong> Cincin benzena (<span class="font-mono">C₆H₆</span>) dengan ikatan rangkap terkonjugasi terdelokalisasi.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 9 Gugus Fungsi Utama -->
+      <div class="bg-white rounded-3xl p-6 border border-sage/20 shadow-xs space-y-4">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-forest text-amberLight font-mono font-bold text-xs flex items-center justify-center">03</span>
+          <h3 class="font-extrabold text-base sm:text-lg text-forest">9 Gugus Fungsi Utama Senyawa Karbon</h3>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+          <div class="p-3.5 rounded-2xl bg-cream/70 border border-sage/20">
+            <div class="flex justify-between font-bold text-forest mb-1"><span>1. Haloalkana</span><span class="font-mono text-amberAccent">R–X</span></div>
+            <p class="text-gray-600">Mengikat halogen (F, Cl, Br, I). Contoh: Vinil klorida (bahan pipa PVC).</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-cream/70 border border-sage/20">
+            <div class="flex justify-between font-bold text-forest mb-1"><span>2. Alkohol (Alkanol)</span><span class="font-mono text-amberAccent">R–OH</span></div>
+            <p class="text-gray-600">Memiliki gugus hidroksil (–OH). Contoh: Metanol, etanol, gliserol.</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-cream/70 border border-sage/20">
+            <div class="flex justify-between font-bold text-forest mb-1"><span>3. Eter (Alkoksi Alkana)</span><span class="font-mono text-amberAccent">R–O–R'</span></div>
+            <p class="text-gray-600">Jembatan oksigen di antara dua gugus alkil. Contoh: Dietil eter.</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-cream/70 border border-sage/20">
+            <div class="flex justify-between font-bold text-forest mb-1"><span>4. Aldehida (Alkanal)</span><span class="font-mono text-amberAccent">R–CHO</span></div>
+            <p class="text-gray-600">Karbonil (C=O) di ujung rantai. Contoh: Formaldehida (perekat kayu).</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-cream/70 border border-sage/20">
+            <div class="flex justify-between font-bold text-forest mb-1"><span>5. Keton (Alkanon)</span><span class="font-mono text-amberAccent">R–CO–R'</span></div>
+            <p class="text-gray-600">Karbonil di tengah rantai karbon. Contoh: Aseton (pelarut resin/cat).</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-cream/70 border border-sage/20">
+            <div class="flex justify-between font-bold text-forest mb-1"><span>6. Asam Karboksilat</span><span class="font-mono text-amberAccent">R–COOH</span></div>
+            <p class="text-gray-600">Gugus karboksil bersifat asam lemah. Contoh: Asam asetat &amp; asam lemak.</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-cream/70 border border-sage/20">
+            <div class="flex justify-between font-bold text-forest mb-1"><span>7. Ester (Alkil Alkanoat)</span><span class="font-mono text-amberAccent">R–COOR'</span></div>
+            <p class="text-gray-600">Turunan asam + alkohol. Contoh: Biodiesel (FAME) &amp; resin poliester.</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-cream/70 border border-sage/20">
+            <div class="flex justify-between font-bold text-forest mb-1"><span>8. Amina</span><span class="font-mono text-amberAccent">R–NH₂</span></div>
+            <p class="text-gray-600">Turunan amonia bersifat basa. Contoh: Hardener (pengeras) epoksi.</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-cream/70 border border-sage/20">
+            <div class="flex justify-between font-bold text-forest mb-1"><span>9. Amida</span><span class="font-mono text-amberAccent">R–CONH₂</span></div>
+            <p class="text-gray-600">Karbonil terikat pada nitrogen. Contoh: Poliamida (nilon) serat sintetis.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Aplikasi Teknik Sipil & Peran Karbon pada Aspal, Polimer & Beton -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="bg-white rounded-3xl p-6 border border-sage/20 shadow-xs space-y-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-amberAccent text-white font-mono font-bold text-xs flex items-center justify-center">04</span>
+            <h3 class="font-extrabold text-base sm:text-lg text-forest">Aplikasi Alkana, Alkena &amp; Alkuna di Teknik Sipil</h3>
+          </div>
+          <ul class="text-xs sm:text-sm text-gray-700 space-y-2.5">
+            <li class="p-3 rounded-xl bg-sageLight/40 border border-sage/20">
+              <strong class="text-forest">Alkana:</strong> Fraksi berat penyusun aspal jalan raya, minyak pelumas bekisting (<em>form oil</em>), lilin parafin <em>curing compound</em> beton, dan bahan bakar solar alat berat.
+            </li>
+            <li class="p-3 rounded-xl bg-sageLight/40 border border-sage/20">
+              <strong class="text-forest">Alkena:</strong> Monomer polimer geosintetik: etilena → <strong>HDPE</strong> (geomembran TPA &amp; pipa), propilena → <strong>PP</strong> (geotekstil perkuatan tanah), vinil klorida → <strong>PVC</strong>.
+            </li>
+            <li class="p-3 rounded-xl bg-sageLight/40 border border-sage/20">
+              <strong class="text-forest">Alkuna:</strong> Gas <strong>asetilena (C₂H₂)</strong> dicampur oksigen menghasilkan nyala api &gt;3.000°C untuk pemotongan &amp; pengelasan baja struktur (<em>oxy-acetylene</em>).
+            </li>
+          </ul>
+        </div>
+
+        <div class="bg-white rounded-3xl p-6 border border-sage/20 shadow-xs space-y-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-amberAccent text-white font-mono font-bold text-xs flex items-center justify-center">05</span>
+            <h3 class="font-extrabold text-base sm:text-lg text-forest">Peran Karbon: Aspal, Polimer &amp; Beton</h3>
+          </div>
+          <ul class="text-xs sm:text-sm text-gray-700 space-y-2.5">
+            <li class="p-3 rounded-xl bg-amberLight/40 border border-amberAccent/20">
+              <strong class="text-forest">Aspal (Bitumen):</strong> Tersusun dari <em>asphaltenes</em> (cincin aromatik pemberi kekakuan &amp; viskositas) dan <em>maltenes</em> (kelenturan &amp; daya lekat). Oksidasi mengubah maltenes menjadi asphaltenes sehingga aspal menua dan retak.
+            </li>
+            <li class="p-3 rounded-xl bg-amberLight/40 border border-amberAccent/20">
+              <strong class="text-forest">Polimer Konstruksi:</strong> <em>Superplasticizer</em> <strong>Polycarboxylate Ether (PCE)</strong> mendispersikan semen melalui tolakan elektrostatik dan halangan sterik pada rasio air-semen rendah.
+            </li>
+            <li class="p-3 rounded-xl bg-amberLight/40 border border-amberAccent/20">
+              <strong class="text-forest">Beton &amp; CFRP:</strong> <em>Karbonasi</em> (<span class="font-mono text-xs">CO₂ + Ca(OH)₂ → CaCO₃</span>) menurunkan pH beton dari ~12,5 ke &lt;9 sehingga merusak lapisan pasif baja tulangan. Sebaliknya, <strong>serat karbon (CFRP)</strong> dipakai untuk perkuatan balok/kolom beton.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: UJIAN EVALUASI ANTI-CONTEK (16 SOAL KOMPREHENSIF)            -->
+    <!-- =================================================================== -->
+    <section id="section-tab-4" class="hidden animate-pop space-y-6">
+
+      <!-- FASE A: LAYAR PERSIAPAN UJIAN -->
+      <div id="exam-intro-box" class="bg-white rounded-3xl shadow-xs border border-sage/25 overflow-hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12">
+          <div class="lg:col-span-7 bg-forest text-cream p-6 sm:p-9 space-y-4">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-600 text-white text-xs font-extrabold uppercase tracking-wider">
+              <i class="fa-solid fa-shield-halved"></i> Evaluasi Resmi Terproteksi
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold leading-tight">
+              Ujian Evaluasi Komprehensif Hidrokarbon &amp; Teknik Sipil
+            </h2>
+            <p class="text-xs sm:text-sm text-sageLight leading-relaxed">
+              Terdiri dari <strong>16 soal analisis mendalam</strong> yang mencakup katenasi, hibridasi karbon, ragam rantai karbon, senyawa jenuh &amp; tak jenuh, alifatik/alisiklik/aromatik, 9 gugus fungsi utama, aplikasi teknik sipil, komposisi aspal, polimer konstruksi, hingga karbonasi beton &amp; CFRP.
+            </p>
+
+            <div class="bg-forestDeep/90 border border-sage/30 rounded-2xl p-4 space-y-2 text-xs text-sageLight">
+              <p class="font-bold text-amberLight uppercase tracking-wider mb-1">Tata Tertib Pengerjaan Ujian:</p>
+              <p><i class="fa-solid fa-lock text-amberAccent mr-2"></i><strong>Tab Glosarium &amp; Latihan terkunci</strong> otomatis selama ujian berlangsung.</p>
+              <p><i class="fa-solid fa-shuffle text-amberAccent mr-2"></i><strong>Urutan 16 soal dan opsi A–D diacak</strong> secara unik untuk setiap peserta.</p>
+              <p><i class="fa-solid fa-eye text-amberAccent mr-2"></i><strong>Pengawasan Layar Aktif:</strong> Berpindah tab/aplikasi dicatat; pelanggaran ke-3 memicu pengumpulan otomatis.</p>
+              <p><i class="fa-solid fa-clock text-amberAccent mr-2"></i><strong>Batas Waktu:</strong> 20 menit (otomatis dikumpulkan saat waktu habis).</p>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 p-6 sm:p-9 flex flex-col justify-center bg-cream/40 space-y-4">
+            <h3 class="text-lg sm:text-xl font-extrabold text-forest">Konfirmasi Peserta Ujian</h3>
+            <p class="text-xs text-gray-600">
+              Pastikan Nama Lengkap dan NIM / Kelas Anda pada kartu identitas di atas sudah terisi dengan benar sebelum menekan tombol mulai.
+            </p>
+
+            <div class="bg-white rounded-2xl p-4 border border-sage/25 space-y-1.5 text-xs">
+              <p class="text-gray-400 font-bold uppercase">Data Peserta Terdaftar:</p>
+              <p class="text-sm font-extrabold text-forest" id="exam-preview-name">Belum diisi</p>
+              <p class="text-xs font-semibold text-sage" id="exam-preview-nim">Silakan isi identitas pada bagian atas</p>
+            </div>
+
+            <button onclick="examMode.startExam()" class="w-full py-3.5 px-5 rounded-xl bg-forest hover:bg-forestDeep text-amberLight font-extrabold text-sm shadow-md btn-tactile flex items-center justify-center gap-2 mt-2">
+              <i class="fa-solid fa-play"></i> Mulai Ujian Sekarang (20 Menit)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- FASE B: LEMBAR UJIAN AKTIF (TERPROTEKSI) -->
+      <div id="exam-active-box" class="hidden space-y-5 select-none">
+        <!-- Bar Informasi & Timer -->
+        <div class="bg-forest text-cream rounded-2xl p-4 shadow-md flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p id="exam-hud-name" class="font-bold text-sm text-amberLight">Nama Mahasiswa</p>
+            <p id="exam-hud-nim" class="text-xs text-sageLight">NIM / Kelas</p>
+          </div>
+
+          <div class="flex-grow max-w-xs mx-2">
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <span>Progres Pengerjaan</span>
+              <span id="exam-hud-answered" class="text-amberLight">0 / 16 Terjawab</span>
+            </div>
+            <div class="w-full h-2 bg-forestDeep rounded-full overflow-hidden">
+              <div id="exam-hud-bar" class="h-full bg-amberAccent transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <div class="px-3 py-1.5 rounded-xl bg-forestDeep border border-sage/30 font-mono text-xs font-bold text-cream">
+              Peringatan: <span id="exam-hud-tabcount">0/2</span>
+            </div>
+            <div class="px-3.5 py-1.5 rounded-xl bg-amberAccent text-white font-mono text-sm sm:text-base font-extrabold flex items-center gap-1.5">
+              <i class="fa-regular fa-clock"></i>
+              <span id="exam-hud-timer">20:00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Navigasi Nomor 1 - 16 -->
+        <div class="bg-white rounded-2xl p-3.5 border border-sage/20 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-sage">Navigasi Nomor Soal:</span>
+            <span id="exam-q-topic" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amberLight text-amberAccent">Topik</span>
+          </div>
+          <div id="exam-nav-buttons" class="grid grid-cols-8 sm:grid-cols-16 gap-1.5"></div>
+        </div>
+
+        <!-- Kartu Soal Aktif -->
+        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-sage/20 shadow-sm space-y-6">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-mono font-bold text-sage">SOAL NOMOR <span id="exam-q-index">1</span> DARI 16</span>
+            <span class="text-gray-400 italic"><i class="fa-solid fa-eye-slash mr-1"></i>Kunci &amp; pembahasan dibuka setelah pengumpulan</span>
+          </div>
+
+          <h3 id="exam-q-text" class="text-base sm:text-xl font-bold text-forest leading-relaxed">
+            Memuat soal...
+          </h3>
+
+          <div id="exam-options-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+
+          <div class="pt-5 border-t border-sage/20 flex flex-wrap items-center justify-between gap-3">
+            <button id="exam-btn-prev" onclick="examMode.prev()" class="px-4 py-2.5 rounded-xl bg-cream hover:bg-creamDark text-forest font-bold text-xs sm:text-sm btn-tactile flex items-center gap-2">
+              <i class="fa-solid fa-arrow-left"></i> Sebelumnya
+            </button>
+
+            <div class="flex items-center gap-2.5">
+              <button id="exam-btn-next" onclick="examMode.next()" class="px-5 py-2.5 rounded-xl bg-sage hover:bg-forest text-white font-bold text-xs sm:text-sm btn-tactile flex items-center gap-2">
+                <span>Berikutnya</span> <i class="fa-solid fa-arrow-right"></i>
+              </button>
+              <button onclick="examMode.requestSubmit()" class="px-5 py-2.5 rounded-xl bg-forest hover:bg-forestDeep text-amberLight font-extrabold text-xs sm:text-sm shadow-md btn-tactile flex items-center gap-2">
+                <i class="fa-solid fa-paper-plane"></i> Selesai &amp; Kumpulkan Jawaban
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FASE C: RAPOR HASIL UJIAN & PEMBAHASAN -->
+      <div id="exam-result-box" class="hidden space-y-6">
+        <div class="bg-white rounded-3xl shadow-md border-2 border-forest/20 overflow-hidden">
+          <div class="bg-forest text-cream p-6 sm:p-8 text-center">
+            <div class="w-16 h-16 rounded-2xl bg-amberAccent text-white text-3xl flex items-center justify-center mx-auto mb-3 shadow-md">
+              <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <p class="text-xs font-bold uppercase tracking-widest text-amberLight">Jawaban Anda Telah Berhasil Direkam!</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold mt-1">BUKTI HASIL UJIAN EVALUASI</h2>
+          </div>
+
+          <div class="p-6 sm:p-8 space-y-6">
+            <!-- Notifikasi Konfirmasi Ramah Mahasiswa -->
+            <div class="p-4 rounded-2xl border bg-sageLight/60 border-sage/30 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <i class="fa-solid fa-shield-check text-xl text-forest"></i>
+                <div>
+                  <p class="font-extrabold text-xs sm:text-sm text-forest">Rekap Evaluasi Tersimpan Otomatis</p>
+                  <p class="text-xs text-gray-700">Simpan atau unduh bukti laporan di bawah ini sebagai arsip pribadi Anda.</p>
+                </div>
+              </div>
+              <span id="res-verify-code" class="font-mono text-xs font-bold bg-forest text-amberLight px-3 py-1.5 rounded-xl">
+                KODE: LHB-0000
+              </span>
+            </div>
+
+            <!-- Ringkasan Identitas & Nilai -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-sage/20">
+              <div>
+                <p class="text-xs font-bold uppercase text-gray-400">Identitas Peserta:</p>
+                <h3 id="res-name" class="text-2xl font-extrabold text-forest">-</h3>
+                <p id="res-nim" class="text-sm font-semibold text-sage">-</p>
+                <p id="res-meta" class="text-xs font-mono text-gray-500 mt-1">-</p>
+              </div>
+              <div class="bg-cream px-6 py-4 rounded-2xl border border-sage/25 text-left sm:text-right">
+                <p class="text-xs font-bold uppercase text-gray-500">Nilai Akhir (Skala 100)</p>
+                <p id="res-score" class="font-mono text-4xl font-extrabold text-forest mt-0.5">0</p>
+                <p id="res-detail-stat" class="text-xs font-bold text-amberAccent mt-1">Benar: 0/16 · Pelanggaran: 0x</p>
+              </div>
+            </div>
+
+            <!-- Tombol Salin Rapor & Unduh Bukti .txt -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <button onclick="examMode.resetToIntro()" class="px-4 py-2.5 rounded-xl bg-cream hover:bg-creamDark text-forest font-bold text-xs sm:text-sm btn-tactile">
+                <i class="fa-solid fa-rotate-left mr-1"></i> Kembali ke Halaman Awal Ujian
+              </button>
+              <div class="flex flex-wrap gap-2.5">
+                <button onclick="examMode.copyReport()" class="px-4 py-2.5 rounded-xl bg-sage hover:bg-forest text-white font-bold text-xs sm:text-sm btn-tactile flex items-center gap-2">
+                  <i class="fa-solid fa-copy"></i> Salin Bukti Rapor
+                </button>
+                <button onclick="examMode.downloadReportTxt()" class="px-4 py-2.5 rounded-xl bg-amberAccent hover:bg-amber-700 text-white font-bold text-xs sm:text-sm btn-tactile flex items-center gap-2">
+                  <i class="fa-solid fa-download"></i> Unduh Bukti Rapor (.txt)
+                </button>
+              </div>
+            </div>
+
+            <!-- Kunci Jawaban & Pembahasan (Terbuka Setelah Selesai) -->
+            <div class="pt-4 border-t border-sage/20 space-y-3">
+              <h4 class="text-sm font-extrabold uppercase tracking-wider text-forest">
+                <i class="fa-solid fa-key text-amberAccent mr-1.5"></i> Kunci Jawaban &amp; Pembahasan Lengkap
+              </h4>
+              <div id="res-review-list" class="space-y-3 max-h-96 overflow-y-auto pr-1 text-xs sm:text-sm"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-forestDeep text-sageLight/75 text-center py-4 px-4 text-xs border-t border-sage/20">
+    <p>Lab Hidrokarbon: Alkana, Alkena &amp; Alkuna — Media Pembelajaran &amp; Evaluasi Kimia Terapan Teknik Sipil</p>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- LOGIKA JAVASCRIPT APLIKASI                                            -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * Notifikasi Toast Non-Blocking (Pengganti alert/confirm)
+     */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-forest text-cream border-sage',
+        error: 'bg-red-700 text-white border-red-400',
+        info: 'bg-amberAccent text-white border-amber-300'
+      };
+      const icons = {
+        success: 'fa-circle-check',
+        error: 'fa-triangle-exclamation',
+        info: 'fa-circle-info'
+      };
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-lg border text-xs sm:text-sm font-semibold animate-pop ${colors[type] || colors.info}`;
+      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3200);
+    }
+
+    /**
+     * Efek Suara Sintetis (Tone.js)
+     */
+    const soundFX = {
+      enabled: true,
+      synth: null,
+      init() {
+        if (!this.synth && window.Tone) {
+          this.synth = new Tone.PolySynth(Tone.Synth).toDestination();
+          this.synth.volume.value = -10;
+        }
+      },
+      playCorrect() {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (Tone.context.state !== 'running') Tone.start();
+          const now = Tone.now();
+          this.synth.triggerAttackRelease('C5', '16n', now);
+          this.synth.triggerAttackRelease('E5', '16n', now + 0.08);
+          this.synth.triggerAttackRelease('G5', '8n', now + 0.16);
+        } catch (e) {}
+      },
+      playWrong() {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (Tone.context.state !== 'running') Tone.start();
+          const now = Tone.now();
+          this.synth.triggerAttackRelease('F3', '16n', now);
+          this.synth.triggerAttackRelease('D3', '8n', now + 0.12);
+        } catch (e) {}
+      },
+      playClick() {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (Tone.context.state !== 'running') Tone.start();
+          this.synth.triggerAttackRelease('A4', '32n');
+        } catch (e) {}
+      }
+    };
+
+    /**
+     * Pengelola Utama Aplikasi & Identitas Mahasiswa
+     */
+    const app = {
+      activeTab: 1,
+      isExamLocked: false,
+      studentName: '',
+      studentNim: '',
+
+      init() {
+        this.setupAntiCheatEvents();
+        game1.loadCard();
+        game2.init();
+      },
+
+      saveStudentIdentity() {
+        const nameVal = document.getElementById('global-student-name').value.trim();
+        const nimVal = document.getElementById('global-student-nim').value.trim();
+
+        if (!nameVal) {
+          showToast('Silakan masukkan Nama Lengkap Mahasiswa terlebih dahulu.', 'error');
+          document.getElementById('global-student-name').focus();
+          return;
+        }
+        if (!nimVal) {
+          showToast('Silakan masukkan NIM / Kelas Anda terlebih dahulu.', 'error');
+          document.getElementById('global-student-nim').focus();
+          return;
+        }
+
+        this.studentName = nameVal;
+        this.studentNim = nimVal;
+
+        document.getElementById('identity-form-row').classList.add('hidden');
+        const badge = document.getElementById('identity-locked-badge');
+        badge.classList.remove('hidden');
+        badge.classList.add('flex');
+
+        document.getElementById('saved-name-display').textContent = nameVal;
+        document.getElementById('saved-nim-display').textContent = nimVal;
+
+        document.getElementById('header-student-label').textContent = `${nameVal} (${nimVal})`;
+        document.getElementById('exam-preview-name').textContent = nameVal;
+        document.getElementById('exam-preview-nim').textContent = nimVal;
+
+        soundFX.playCorrect();
+        showToast(`Identitas tersimpan: ${nameVal} (${nimVal})`, 'success');
+      },
+
+      editStudentIdentity() {
+        if (this.isExamLocked) {
+          showToast('Identitas tidak dapat diubah selama ujian berlangsung.', 'error');
+          return;
+        }
+        document.getElementById('identity-form-row').classList.remove('hidden');
+        const badge = document.getElementById('identity-locked-badge');
+        badge.classList.add('hidden');
+        badge.classList.remove('flex');
+      },
+
+      ensureIdentityReady() {
+        // Jika pengguna sudah mengetik di kotak tetapi belum klik Simpan, simpan otomatis
+        if (!this.studentName || !this.studentNim) {
+          const nameVal = document.getElementById('global-student-name').value.trim();
+          const nimVal = document.getElementById('global-student-nim').value.trim();
+          if (nameVal && nimVal) {
+            this.saveStudentIdentity();
+            return true;
+          }
+          showToast('Wajib mengisi Nama Lengkap dan NIM/Kelas di bagian atas sebelum memulai!', 'error');
+          document.getElementById('global-student-name').focus();
+          return false;
+        }
+        return true;
+      },
+
+      toggleSound() {
+        soundFX.enabled = !soundFX.enabled;
+        document.getElementById('sound-icon').className = soundFX.enabled
+          ? 'fa-solid fa-volume-high text-xs sm:text-sm'
+          : 'fa-solid fa-volume-xmark text-xs sm:text-sm text-red-300';
+        showToast(soundFX.enabled ? 'Efek suara aktif' : 'Efek suara nonaktif', 'info');
+      },
+
+      switchTab(tabNum) {
+        if (this.isExamLocked && tabNum !== 4) {
+          showToast('Tab Glosarium & Latihan terkunci rapat selama Ujian Evaluasi berlangsung!', 'error');
+          return;
+        }
+        soundFX.playClick();
+        this.activeTab = tabNum;
+
+        [1, 2, 3, 4].forEach(n => {
+          const sec = document.getElementById(`section-tab-${n}`);
+          const btn = document.getElementById(`tab-btn-${n}`);
+          if (n === tabNum) {
+            sec.classList.remove('hidden');
+            btn.className = 'tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap transition bg-cream text-forest shadow-xs';
+          } else {
+            sec.classList.add('hidden');
+            btn.className = 'tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap transition text-sageLight hover:bg-sage/20';
+          }
+        });
+
+        if (tabNum === 2) {
+          game2.renderSVG();
+        }
+      },
+
+      setExamLockState(locked) {
+        this.isExamLocked = locked;
+        const iconMap = {
+          1: 'fa-bolt',
+          2: 'fa-diagram-project',
+          3: 'fa-book-open'
+        };
+
+        [1, 2, 3].forEach(n => {
+          const btn = document.getElementById(`tab-btn-${n}`);
+          const icon = document.getElementById(`tab${n}-icon`);
+          if (locked) {
+            btn.classList.add('opacity-45', 'cursor-not-allowed');
+            icon.className = 'fa-solid fa-lock text-red-400';
+          } else {
+            btn.classList.remove('opacity-45', 'cursor-not-allowed');
+            icon.className = `fa-solid ${iconMap[n]} text-amberLight`;
+          }
+        });
+
+        const editBtn = document.getElementById('btn-edit-identity');
+        if (editBtn) editBtn.classList.toggle('hidden', locked);
+      },
+
+      setupAntiCheatEvents() {
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden && this.isExamLocked) {
+            examMode.handleTabViolation('Berpindah tab atau meminimalkan jendela browser');
+          }
+        });
+
+        window.addEventListener('blur', () => {
+          if (this.isExamLocked) {
+            examMode.handleTabViolation('Fokus keluar dari layar ujian');
+          }
+        });
+
+        document.addEventListener('contextmenu', (e) => {
+          if (this.isExamLocked) {
+            e.preventDefault();
+            showToast('Klik kanan dinonaktifkan selama ujian berlangsung!', 'error');
+          }
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (!this.isExamLocked) return;
+          if ((e.ctrlKey || e.metaKey) && ['c', 'u', 's', 'p', 'a', 'v'].includes(e.key.toLowerCase())) {
+            e.preventDefault();
+            showToast('Salin-tempel dan pintasan keyboard dinonaktifkan selama ujian!', 'error');
+          }
+          if (e.key === 'F12') {
+            e.preventDefault();
+          }
+        });
+      }
+    };
+
+    /* =====================================================================
+     * TAB 1: KLASIFIKASI CEPAT (MINI-GAME NYAWA, WAKTU & COMBO)
+     * ===================================================================== */
+    const game1 = {
+      deck: [
+        { formula: 'CH<sub>4</sub>', type: 'alkana', tag: 'Rumus Molekul', hint: 'Gas alam / metana dengan 4 ikatan tunggal sp³' },
+        { formula: 'C<sub>2</sub>H<sub>4</sub>', type: 'alkena', tag: 'Monomer Polimer', hint: 'Etilena — bahan baku pipa & geomembran HDPE' },
+        { formula: 'C<sub>2</sub>H<sub>2</sub>', type: 'alkuna', tag: 'Gas Las Baja', hint: 'Asetilena — nyala api >3.000°C untuk pemotongan baja' },
+        { formula: 'C<sub>3</sub>H<sub>8</sub>', type: 'alkana', tag: 'Rumus Molekul', hint: 'Propana — senyawa jenuh rantai terbuka 3 atom C' },
+        { formula: 'C<sub>3</sub>H<sub>6</sub>', type: 'alkena', tag: 'Monomer Geotekstil', hint: 'Propena — monomer polipropilena (PP)' },
+        { formula: 'CH<sub>3</sub>–C≡CH', type: 'alkuna', tag: 'Struktur Singkat', hint: 'Propuna — memiliki 1 ikatan rangkap tiga' },
+        { formula: 'C<sub>6</sub>H<sub>14</sub>', type: 'alkana', tag: 'Rumus Molekul', hint: 'Heksana — mengikuti rumus umum CnH2n+2' },
+        { formula: 'CH<sub>2</sub>=CH–CH<sub>2</sub>–CH<sub>3</sub>', type: 'alkena', tag: 'Struktur Singkat', hint: 'But-1-ena — hidrokarbon tak jenuh ikatan rangkap dua' },
+        { formula: 'C<sub>5</sub>H<sub>8</sub>', type: 'alkuna', tag: 'Rumus Molekul', hint: 'Pentuna — mengikuti rumus umum CnH2n-2' },
+        { formula: 'C<sub>20</sub>H<sub>42</sub>', type: 'alkana', tag: 'Material Sipil', hint: 'Fraksi lilin parafin untuk curing compound beton' }
+      ],
+      currentIdx: 0,
+      score: 0,
+      lives: 3,
+      combo: 1,
+      timeLeft: 60,
+      timerId: null,
+      isRunning: false,
+
+      startRound() {
+        if (!app.ensureIdentityReady()) return;
+        this.score = 0;
+        this.lives = 3;
+        this.combo = 1;
+        this.timeLeft = 60;
+        this.isRunning = true;
+        this.updateHUD();
+        this.loadCard();
+        if (this.timerId) clearInterval(this.timerId);
+        this.timerId = setInterval(() => {
+          this.timeLeft--;
+          document.getElementById('g1-timer').textContent = `${this.timeLeft}s`;
+          if (this.timeLeft <= 0) {
+            this.stopRound(`Waktu habis! Skor akhir Klasifikasi Cepat: ${this.score} poin.`);
+          }
+        }, 1000);
+        showToast('Permainan Klasifikasi Cepat dimulai!', 'info');
+      },
+
+      stopRound(msg) {
+        this.isRunning = false;
+        if (this.timerId) {
+          clearInterval(this.timerId);
+          this.timerId = null;
+        }
+        showToast(msg, 'info');
+      },
+
+      loadCard() {
+        this.currentIdx = Math.floor(Math.random() * this.deck.length);
+        const item = this.deck[this.currentIdx];
+        document.getElementById('g1-card-tag').textContent = item.tag;
+        document.getElementById('g1-card-formula').innerHTML = item.formula;
+        document.getElementById('g1-card-hint').textContent = item.hint;
+      },
+
+      onDragStart(e) {
+        e.dataTransfer.setData('text/plain', 'hydrocarbon-card');
+      },
+
+      onDrop(e, chosenType) {
+        e.preventDefault();
+        this.answer(chosenType);
+      },
+
+      answer(chosenType) {
+        if (!app.ensureIdentityReady()) return;
+        if (!this.isRunning) {
+          this.startRound();
+        }
+        const item = this.deck[this.currentIdx];
+        const card = document.getElementById('g1-card');
+
+        if (chosenType === item.type) {
+          soundFX.playCorrect();
+          const pts = 10 * this.combo;
+          this.score += pts;
+          this.combo = Math.min(4, this.combo + 1);
+          card.classList.remove('animate-pop');
+          void card.offsetWidth;
+          card.classList.add('animate-pop');
+          showToast(`Benar! +${pts} poin`, 'success');
+        } else {
+          soundFX.playWrong();
+          this.combo = 1;
+          this.lives = Math.max(0, this.lives - 1);
+          card.classList.remove('animate-shake');
+          void card.offsetWidth;
+          card.classList.add('animate-shake');
+          showToast(`Kurang tepat! Senyawa tersebut adalah ${item.type.toUpperCase()}.`, 'error');
+
+          if (this.lives === 0) {
+            this.updateHUD();
+            this.stopRound(`Nyawa habis! Skor akhir Anda: ${this.score} poin. Klik Reset untuk bermain lagi.`);
+            return;
+          }
+        }
+        this.updateHUD();
+        this.loadCard();
+      },
+
+      updateHUD() {
+        document.getElementById('g1-score').textContent = this.score;
+        document.getElementById('g1-combo').textContent = `Combo x${this.combo}`;
+        document.getElementById('g1-lives').textContent = '♥'.repeat(this.lives) + '♡'.repeat(3 - this.lives);
+      }
+    };
+
+    /* =====================================================================
+     * TAB 2: LAB RAKIT STRUKTUR & NAMA IUPAC (C1–C8 SVG DINAMIS)
+     * ===================================================================== */
+    const game2 = {
+      challenges: [
+        { name: '2-metilbutana', len: 4, bond: 1, bondPos: 1, branchType: 'metil', branchPos: 2, desc: 'Alkana rantai induk 4 atom C dengan cabang metil di C-2.' },
+        { name: 'pent-2-ena', len: 5, bond: 2, bondPos: 2, branchType: 'none', branchPos: 0, desc: 'Alkena rantai lurus 5 atom C dengan ikatan rangkap dua di C-2.' },
+        { name: '3-metilbut-1-una', len: 4, bond: 3, bondPos: 1, branchType: 'metil', branchPos: 3, desc: 'Alkuna 4 atom C dengan ikatan rangkap tiga di C-1 dan cabang metil di C-3.' },
+        { name: '3-etilheksana', len: 6, bond: 1, bondPos: 1, branchType: 'etil', branchPos: 3, desc: 'Alkana 6 atom C rantai induk dengan cabang gugus etil di C-3.' },
+        { name: '4-metilhept-2-ena', len: 7, bond: 2, bondPos: 2, branchType: 'metil', branchPos: 4, desc: 'Alkena 7 atom C dengan rangkap dua di C-2 dan cabang metil di C-4.' },
+        { name: 'okt-3-una', len: 8, bond: 3, bondPos: 3, branchType: 'none', branchPos: 0, desc: 'Alkuna rantai lurus 8 atom C dengan ikatan rangkap tiga pada C-3.' },
+        { name: '4-etiloktana', len: 8, bond: 1, bondPos: 1, branchType: 'etil', branchPos: 4, desc: 'Alkana rantai panjang 8 atom C dengan gugus etil pada atom C-4.' }
+      ],
+      challengeIdx: 0,
+      totalScore: 0,
+      state: { len: 4, bond: 1, bondPos: 1, branchType: 'none', branchPos: 0 },
+
+      init() {
+        this.loadChallenge(0);
+        this.updateControls();
+      },
+
+      loadChallenge(idx) {
+        this.challengeIdx = idx % this.challenges.length;
+        const ch = this.challenges[this.challengeIdx];
+        document.getElementById('g2-challenge-idx').textContent = this.challengeIdx + 1;
+        document.getElementById('g2-target-name').textContent = ch.name;
+        document.getElementById('g2-target-desc').textContent = ch.desc;
+      },
+
+      nextChallenge() {
+        soundFX.playClick();
+        this.loadChallenge(this.challengeIdx + 1);
+      },
+
+      setBond(bType) {
+        soundFX.playClick();
+        this.state.bond = bType;
+        [1, 2, 3].forEach(b => {
+          const btn = document.getElementById(`g2-bond-${b}`);
+          btn.className = b === bType
+            ? 'py-2 rounded-xl text-xs font-bold border-2 border-forest bg-forest text-cream'
+            : 'py-2 rounded-xl text-xs font-bold border-2 border-sage/25 bg-cream text-forest';
+        });
+        this.updateControls();
+      },
+
+      setBranchType(type) {
+        soundFX.playClick();
+        this.state.branchType = type;
+        ['none', 'metil', 'etil'].forEach(t => {
+          const btn = document.getElementById(`g2-btype-${t}`);
+          btn.className = t === type
+            ? 'py-1.5 rounded-xl text-xs font-bold border border-forest bg-forest text-cream'
+            : 'py-1.5 rounded-xl text-xs font-bold border border-sage/30 bg-cream text-forest';
+        });
+        if (type === 'none') {
+          this.state.branchPos = 0;
+        } else if (this.state.branchPos === 0) {
+          this.state.branchPos = 2;
+        }
+        this.updateControls();
+      },
+
+      updateControls() {
+        const len = parseInt(document.getElementById('g2-slider-len').value, 10);
+        this.state.len = len;
+        const prefixes = {
+          1: 'Met-', 2: 'Et-', 3: 'Prop-', 4: 'But-',
+          5: 'Pent-', 6: 'Heks-', 7: 'Hept-', 8: 'Okt-'
+        };
+        document.getElementById('g2-len-val').textContent = `${len} Atom C (${prefixes[len]})`;
+
+        if (len === 1 && this.state.bond > 1) {
+          this.state.bond = 1;
+          [1, 2, 3].forEach(b => {
+            const btn = document.getElementById(`g2-bond-${b}`);
+            btn.className = b === 1
+              ? 'py-2 rounded-xl text-xs font-bold border-2 border-forest bg-forest text-cream'
+              : 'py-2 rounded-xl text-xs font-bold border-2 border-sage/25 bg-cream text-forest';
+          });
+        }
+
+        if (this.state.bondPos >= len) this.state.bondPos = 1;
+
+        // Posisi ikatan rangkap
+        const bondBox = document.getElementById('g2-bond-pos-box');
+        const bondBtns = document.getElementById('g2-bond-pos-btns');
+        if (this.state.bond > 1 && len >= 2) {
+          bondBox.classList.remove('hidden');
+          let html = '';
+          for (let i = 1; i < len; i++) {
+            const active = this.state.bondPos === i;
+            html += `<button onclick="game2.setBondPos(${i})" class="px-2.5 py-1 rounded-lg font-mono text-xs font-bold border ${active ? 'bg-amberAccent text-white border-amberAccent' : 'bg-cream text-forest border-sage/30'}">C-${i}</button>`;
+          }
+          bondBtns.innerHTML = html;
+        } else {
+          bondBox.classList.add('hidden');
+        }
+
+        // Posisi cabang alkil (valid pada atom C internal agar rantai utama tetap terjaga)
+        const minBranch = this.state.branchType === 'etil' ? 3 : 2;
+        const maxBranch = this.state.branchType === 'etil' ? len - 2 : len - 1;
+        const branchBox = document.getElementById('g2-branch-pos-box');
+        const branchBtns = document.getElementById('g2-branch-btns');
+
+        if (this.state.branchType !== 'none' && maxBranch >= minBranch) {
+          branchBox.classList.remove('hidden');
+          if (this.state.branchPos < minBranch || this.state.branchPos > maxBranch) {
+            this.state.branchPos = minBranch;
+          }
+          let bHtml = '';
+          for (let c = minBranch; c <= maxBranch; c++) {
+            const active = this.state.branchPos === c;
+            bHtml += `<button onclick="game2.setBranchPos(${c})" class="px-2.5 py-1 rounded-lg font-mono text-xs font-bold border ${active ? 'bg-forest text-cream border-forest' : 'bg-cream text-forest border-sage/30'}">C-${c}</button>`;
+          }
+          branchBtns.innerHTML = bHtml;
+        } else {
+          branchBox.classList.add('hidden');
+          if (this.state.branchType !== 'none' && maxBranch < minBranch) {
+            this.state.branchPos = 0;
+          }
+        }
+
+        this.updateLiveFormulaAndName();
+        this.renderSVG();
+      },
+
+      setBondPos(pos) {
+        soundFX.playClick();
+        this.state.bondPos = pos;
+        this.updateControls();
+      },
+
+      setBranchPos(pos) {
+        soundFX.playClick();
+        this.state.branchPos = pos;
+        this.updateControls();
+      },
+
+      getBuiltName() {
+        const roots = {
+          1: 'met', 2: 'et', 3: 'prop', 4: 'but',
+          5: 'pent', 6: 'heks', 7: 'hept', 8: 'okt'
+        };
+        const root = roots[this.state.len];
+        const branchPrefix = (this.state.branchType !== 'none' && this.state.branchPos > 0)
+          ? `${this.state.branchPos}-${this.state.branchType}`
+          : '';
+
+        if (this.state.bond === 1) {
+          return `${branchPrefix}${root}ana`;
+        } else if (this.state.bond === 2) {
+          return this.state.len <= 3
+            ? `${branchPrefix}${root}ena`
+            : `${branchPrefix}${root}-${this.state.bondPos}-ena`;
+        } else {
+          return this.state.len <= 3
+            ? `${branchPrefix}${root}una`
+            : `${branchPrefix}${root}-${this.state.bondPos}-una`;
+        }
+      },
+
+      updateLiveFormulaAndName() {
+        const extraC = (this.state.branchType === 'metil' && this.state.branchPos > 0)
+          ? 1
+          : ((this.state.branchType === 'etil' && this.state.branchPos > 0) ? 2 : 0);
+        const totalC = this.state.len + extraC;
+        const totalH = this.state.bond === 1
+          ? (2 * totalC + 2)
+          : (this.state.bond === 2 ? (2 * totalC) : (2 * totalC - 2));
+
+        document.getElementById('g2-live-formula').textContent = `C${totalC}H${totalH}`;
+        document.getElementById('g2-live-iupac').textContent = this.getBuiltName();
+      },
+
+      renderSVG() {
+        const svg = document.getElementById('g2-molecule-svg');
+        const { len, bond, bondPos, branchType, branchPos } = this.state;
+        const startX = len === 1 ? 360 : 75;
+        const stepX = len === 1 ? 0 : Math.floor(570 / (len - 1));
+        const baseY = 175;
+        let markup = '';
+
+        // Garis ikatan rantai utama
+        for (let i = 1; i < len; i++) {
+          const x1 = startX + (i - 1) * stepX;
+          const x2 = startX + i * stepX;
+          const currentBond = (bond > 1 && bondPos === i) ? bond : 1;
+
+          if (currentBond === 1) {
+            markup += `<line x1="${x1}" y1="${baseY}" x2="${x2}" y2="${baseY}" stroke="#163828" stroke-width="4" />`;
+          } else if (currentBond === 2) {
+            markup += `<line x1="${x1}" y1="${baseY - 4}" x2="${x2}" y2="${baseY - 4}" stroke="#D97706" stroke-width="3.5" />`;
+            markup += `<line x1="${x1}" y1="${baseY + 4}" x2="${x2}" y2="${baseY + 4}" stroke="#D97706" stroke-width="3.5" />`;
+          } else {
+            markup += `<line x1="${x1}" y1="${baseY - 6}" x2="${x2}" y2="${baseY - 6}" stroke="#D97706" stroke-width="3" />`;
+            markup += `<line x1="${x1}" y1="${baseY}" x2="${x2}" y2="${baseY}" stroke="#D97706" stroke-width="3" />`;
+            markup += `<line x1="${x1}" y1="${baseY + 6}" x2="${x2}" y2="${baseY + 6}" stroke="#D97706" stroke-width="3" />`;
+          }
+        }
+
+        // Gugus cabang Metil atau Etil
+        if (branchType !== 'none' && branchPos > 0) {
+          const bx = startX + (branchPos - 1) * stepX;
+          if (branchType === 'metil') {
+            const by = 85;
+            markup += `<line x1="${bx}" y1="${baseY}" x2="${bx}" y2="${by}" stroke="#4A725D" stroke-width="4" />`;
+            markup += `<circle cx="${bx}" cy="${by}" r="21" fill="#FEF3C7" stroke="#D97706" stroke-width="2.5" />`;
+            markup += `<text x="${bx}" y="${by + 4}" text-anchor="middle" font-family="Fira Code, monospace" font-weight="700" font-size="12" fill="#163828">CH3</text>`;
+          } else if (branchType === 'etil') {
+            const by1 = 98;
+            const by2 = 38;
+            markup += `<line x1="${bx}" y1="${baseY}" x2="${bx}" y2="${by2}" stroke="#4A725D" stroke-width="4" />`;
+            markup += `<circle cx="${bx}" cy="${by1}" r="18" fill="#E3EDE7" stroke="#4A725D" stroke-width="2" />`;
+            markup += `<text x="${bx}" y="${by1 + 4}" text-anchor="middle" font-family="Fira Code, monospace" font-weight="700" font-size="11" fill="#163828">CH2</text>`;
+            markup += `<circle cx="${bx}" cy="${by2}" r="18" fill="#FEF3C7" stroke="#D97706" stroke-width="2.5" />`;
+            markup += `<text x="${bx}" y="${by2 + 4}" text-anchor="middle" font-family="Fira Code, monospace" font-weight="700" font-size="11" fill="#163828">CH3</text>`;
+          }
+        }
+
+        // Node atom karbon rantai utama
+        for (let i = 1; i <= len; i++) {
+          const cx = startX + (i - 1) * stepX;
+          markup += `<circle cx="${cx}" cy="${baseY}" r="21" fill="#163828" stroke="#E3EDE7" stroke-width="2.5" />`;
+          markup += `<text x="${cx}" y="${baseY + 5}" text-anchor="middle" font-family="Fira Code, monospace" font-weight="700" font-size="14" fill="#F8F7F2">C</text>`;
+          markup += `<text x="${cx}" y="${baseY + 39}" text-anchor="middle" font-family="Fira Code, monospace" font-weight="700" font-size="11" fill="#4A725D">#${i}</text>`;
+        }
+
+        svg.innerHTML = markup;
+      },
+
+      verifyStructure() {
+        if (!app.ensureIdentityReady()) return;
+        const target = this.challenges[this.challengeIdx];
+        const built = this.getBuiltName();
+        if (built === target.name) {
+          soundFX.playCorrect();
+          this.totalScore += 25;
+          document.getElementById('g2-score-val').textContent = this.totalScore;
+          showToast(`Tepat sekali! Struktur ${target.name} berhasil dirakit (+25 poin).`, 'success');
+          this.loadChallenge(this.challengeIdx + 1);
+        } else {
+          soundFX.playWrong();
+          showToast(`Belum cocok: rancanganmu "${built}", targetnya "${target.name}".`, 'error');
+        }
+      }
+    };
+
+    /* =====================================================================
+     * TAB 4: UJIAN EVALUASI ANTI-CONTEK (16 SOAL + GOOGLE SHEETS SILENT SYNC)
+     * ===================================================================== */
+    const examMode = {
+      questionBank: [
+        {
+          topic: 'Katenasi & Hibridasi',
+          question: 'Kemampuan khas atom karbon membentuk ikatan kovalen C–C yang sangat stabil dengan sesama atom karbon hingga menghasilkan rantai panjang, bercabang, maupun cincin disebut...',
+          options: ['Katenasi', 'Isomerisasi geometris', 'Polimerisasi kondensasi', 'Karbonasi struktural'],
+          answer: 0,
+          explanation: 'Katenasi adalah kemampuan atom karbon berikatan kovalen secara stabil dengan sesama atom karbon untuk membentuk variasi rantai dan cincin yang sangat luas.'
+        },
+        {
+          topic: 'Katenasi & Hibridasi',
+          question: 'Atom karbon yang berikatan rangkap tiga (–C≡C–) pada senyawa golongan alkuna mengalami hibridasi...',
+          options: [
+            'sp dengan geometri linear (sudut ikatan 180°)',
+            'sp² dengan geometri trigonal planar (sudut ikatan 120°)',
+            'sp³ dengan geometri tetrahedral (sudut ikatan 109,5°)',
+            'sp³d dengan geometri oktahedral'
+          ],
+          answer: 0,
+          explanation: 'Karbon rangkap tiga memiliki hibridasi sp (1 ikatan sigma dan 2 ikatan pi antar karbon) dengan sudut ikatan 180°.'
+        },
+        {
+          topic: 'Ragam Rantai Karbon',
+          question: 'Dalam struktur molekul 2,2-dimetilbutana [CH₃–C(CH₃)₂–CH₂–CH₃], jumlah atom karbon primer (1°), sekunder (2°), tersier (3°), dan kuartener (4°) berturut-turut adalah...',
+          options: [
+            '4 primer, 1 sekunder, 0 tersier, 1 kuartener',
+            '3 primer, 2 sekunder, 1 tersier, 0 kuartener',
+            '4 primer, 0 sekunder, 1 tersier, 1 kuartener',
+            '2 primer, 2 sekunder, 1 tersier, 1 kuartener'
+          ],
+          answer: 0,
+          explanation: 'Keempat gugus –CH₃ ujung adalah C primer (1°); gugus –CH₂– adalah C sekunder (2°); atom C nomor 2 mengikat 4 karbon lain sehingga kuartener (4°), dan tidak ada C tersier (0).'
+        },
+        {
+          topic: 'Senyawa Jenuh & Tak Jenuh',
+          question: 'Suatu hidrokarbon alifatik diklasifikasikan sebagai senyawa "tak jenuh" apabila dalam rantai karbonnya terdapat...',
+          options: [
+            'Minimal satu ikatan rangkap dua (C=C) atau rangkap tiga (C≡C)',
+            'Hanya ikatan kovalen tunggal antar atom karbon (C–C)',
+            'Atom karbon kuartener di tengah rantai utama',
+            'Gugus fungsi hidroksil (–OH) pada ujung rantai'
+          ],
+          answer: 0,
+          explanation: 'Senyawa tak jenuh (alkena dan alkuna) memiliki ikatan rangkap dua atau tiga sehingga belum mengikat atom H secara maksimal dan mudah mengalami reaksi adisi.'
+        },
+        {
+          topic: 'Alifatik, Alisiklik & Aromatik',
+          question: 'Perbedaan utama antara hidrokarbon alisiklik dan hidrokarbon aromatik yang sama-sama memiliki struktur cincin tertutup adalah...',
+          options: [
+            'Alisiklik berupa cincin non-benzena (seperti sikloheksana), sedangkan aromatik memiliki cincin benzena dengan elektron pi (π) terdelokalisasi stabil',
+            'Alisiklik selalu berupa rantai terbuka lurus, sedangkan aromatik bercabang',
+            'Senyawa aromatik hanya tersusun atas unsur C dan O tanpa hidrogen',
+            'Alisiklik mudah larut dalam air, sedangkan aromatik bersifat ionik'
+          ],
+          answer: 0,
+          explanation: 'Hidrokarbon alisiklik memiliki cincin tertutup yang sifatnya menyerupai alifatik, sedangkan senyawa aromatik memiliki cincin benzena terkonjugasi yang sangat stabil.'
+        },
+        {
+          topic: '9 Gugus Fungsi Utama',
+          question: 'Manakah pasangan golongan senyawa karbon dan rumus gugus fungsinya yang BENAR?',
+          options: [
+            'Asam karboksilat (–COOH) dan Amida (–CONH₂)',
+            'Aldehida (–CO–) dan Keton (–CHO)',
+            'Eter (–COOR) dan Ester (–O–)',
+            'Amina (–X) dan Haloalkana (–NH₂)'
+          ],
+          answer: 0,
+          explanation: 'Dari 9 gugus fungsi utama: Haloalkana (–X), Alkohol (–OH), Eter (–O–), Aldehida (–CHO), Keton (–CO–), Asam karboksilat (–COOH), Ester (–COOR), Amina (–NH₂), dan Amida (–CONH₂).'
+        },
+        {
+          topic: '9 Gugus Fungsi Utama',
+          question: 'Dalam pekerjaan konstruksi, bahan pengeras (hardener) resin epoksi menggunakan senyawa bergugus –NH₂, sedangkan bahan bakar biodiesel (FAME) termasuk senyawa bergugus –COOR. Kedua golongan senyawa tersebut berturut-turut adalah...',
+          options: ['Amina dan Ester', 'Amida dan Eter', 'Keton dan Alkohol', 'Aldehida dan Asam Karboksilat'],
+          answer: 0,
+          explanation: 'Gugus –NH₂ merupakan ciri golongan Amina, sedangkan gugus –COOR (alkil alkanoat) merupakan ciri golongan Ester.'
+        },
+        {
+          topic: 'Tata Nama IUPAC',
+          question: 'Nama IUPAC yang paling tepat untuk struktur hidrokarbon CH₃–CH=CH–CH(CH₃)–CH₃ adalah...',
+          options: ['4-metilpent-2-ena', '2-metilpent-3-ena', '4-metilpentana', '2-metilpent-3-una'],
+          answer: 0,
+          explanation: 'Rantai induk terpanjang yang memuat ikatan rangkap dua terdiri atas 5 atom C (pentena). Penomoran dimulai dari ujung kiri agar ikatan rangkap mendapat nomor terkecil (C-2), sehingga gugus metil berada di C-4: 4-metilpent-2-ena.'
+        },
+        {
+          topic: 'Hidrokarbon Teknik Sipil',
+          question: 'Pada pekerjaan penyambungan dan pemotongan profil baja struktur di lapangan (oxy-fuel welding/cutting), gas alkuna yang dibakar bersama oksigen hingga mencapai suhu >3.000°C adalah...',
+          options: ['Asetilena / Etuna (C₂H₂)', 'Etilena / Etena (C₂H₄)', 'Metana (CH₄)', 'Propana (C₃H₈)'],
+          answer: 0,
+          explanation: 'Gas asetilena (etuna, C₂H₂) adalah senyawa alkuna dengan ikatan rangkap tiga berenergi tinggi yang menghasilkan nyala api bersuhu sangat tinggi saat dibakar bersama oksigen.'
+        },
+        {
+          topic: 'Hidrokarbon Teknik Sipil',
+          question: 'Material geosintetik seperti geomembran kedap air (HDPE) dan geotekstil pemisah tanah (PP) diproduksi melalui polimerisasi adisi monomer hidrokarbon golongan...',
+          options: ['Alkena (etilena dan propilena)', 'Alkana rantai pendek', 'Alkuna aromatik', 'Ester polihidrat'],
+          answer: 0,
+          explanation: 'Etilena (etena) dan propilena (propena) merupakan senyawa golongan alkena yang ikatan rangkap duanya terbuka membentuk rantai polimer HDPE dan PP.'
+        },
+        {
+          topic: 'Hidrokarbon Teknik Sipil',
+          question: 'Minyak pelumas bekisting (form oil) dan lilin parafin curing compound untuk mencegah penguapan air pada beton segar tersusun atas fraksi hidrokarbon jenuh golongan...',
+          options: ['Alkana rantai panjang (C₁₈–C₄₀)', 'Alkuna bercabang', 'Aldehida alifatik', 'Keton aromatik'],
+          answer: 0,
+          explanation: 'Minyak mineral dan lilin parafin merupakan campuran alkana rantai panjang yang bersifat hidrofobik (menolak air) dan stabil secara kimia.'
+        },
+        {
+          topic: 'Aspal, Polimer & Beton',
+          question: 'Secara kimiawi, aspal (bitumen) terdiri atas fraksi asphaltenes dan maltenes. Peran utama fraksi asphaltenes yang kaya cincin aromatik polisiklik terhadap kinerja perkerasan jalan adalah...',
+          options: [
+            'Memberikan kekakuan (stiffness), viskositas tinggi, dan ketahanan terhadap deformasi alur (rutting)',
+            'Menurunkan titik lembek aspal agar mencair pada suhu ruang',
+            'Meningkatkan kelarutan bitumen di dalam air hujan',
+            'Berfungsi sebagai gas pendorong saat penghamparan aspal'
+          ],
+          answer: 0,
+          explanation: 'Asphaltenes berperan sebagai pembentuk struktur kekakuan dan viskositas pada aspal, sedangkan fraksi maltenes memberikan kelenturan dan sifat adhesif.'
+        },
+        {
+          topic: 'Aspal, Polimer & Beton',
+          question: 'Penuaan aspal (asphalt aging) akibat paparan oksigen dan radiasi UV di lapangan membuat perkerasan jalan menjadi kaku dan retak. Secara kimia karbon, fenomena ini terjadi karena...',
+          options: [
+            'Oksidasi mengubah sebagian fraksi maltenes (aromatics & resins) menjadi asphaltenes sehingga aspal menjadi getas',
+            'Seluruh rantai karbon aspal berubah menjadi gas hidrogen murni',
+            'Asphaltenes terurai menjadi metana berwujud gas',
+            'Terjadi pelarutan agregat granit oleh ikatan tunggal alkana'
+          ],
+          answer: 0,
+          explanation: 'Proses oksidasi meningkatkan polaritas molekul sehingga fraksi resins/aromatics bertransformasi menjadi asphaltenes, mengakibatkan peningkatan viskositas dan kegetasan aspal.'
+        },
+        {
+          topic: 'Aspal, Polimer & Beton',
+          question: 'Reaksi karbonasi pada beton bertulang terjadi ketika gas CO₂ udara bereaksi dengan Ca(OH)₂ dalam pori beton membentuk CaCO₃. Dampak utama karbonasi terhadap durabilitas struktur beton adalah...',
+          options: [
+            'Menurunkan pH beton dari ~12,5 ke bawah 9 sehingga merusak lapisan pasif baja tulangan dan memicu korosi',
+            'Menaikkan pH beton hingga 14 sehingga baja tulangan menjadi lentur',
+            'Meningkatkan kandungan air bebas di dalam selimut beton',
+            'Mengubah agregat pasir menjadi polimer termoplastik'
+          ],
+          answer: 0,
+          explanation: 'Karbonasi mengonsumsi kalsium hidroksida Ca(OH)₂ sehingga pH beton turun drastis (<9). Hilangnya lingkungan basa kuat merusak lapisan oksida pasif pada baja tulangan dan memicu karat.'
+        },
+        {
+          topic: 'Aspal, Polimer & Beton',
+          question: 'Lembaran CFRP (Carbon Fiber Reinforced Polymer) sering dipasang pada balok atau kolom beton untuk perkuatan struktur karena jaringan atom karbon hibridisasi sp² di dalamnya memberikan...',
+          options: [
+            'Rasio kekuatan tarik terhadap berat yang sangat tinggi serta ketahanan korosi unggul',
+            'Titik leleh rendah (<60°C) agar mudah dibentuk dengan air panas',
+            'Sifat mudah larut dalam air laut untuk mencegah tekanan hidrostatis',
+            'Pengganti semen Portland pada pengecoran pondasi'
+          ],
+          answer: 0,
+          explanation: 'Serat karbon (CFRP) tersusun dari struktur grafitik karbon sp² yang sangat kuat menahan gaya tarik, ringan, dan tidak berkarat.'
+        },
+        {
+          topic: 'Aspal, Polimer & Beton',
+          question: 'Aditif superplasticizer generasi modern Polycarboxylate Ether (PCE) memungkinkan pembuatan beton mutu tinggi dengan rasio air-semen rendah karena struktur rantai utama karbon dan rantai samping polieter-nya bekerja melalui mekanisme...',
+          options: [
+            'Tolakan elektrostatik dan halangan sterik (steric hindrance) untuk mendispersikan partikel semen',
+            'Peningkatan kebutuhan air pencampur hingga dua kali lipat',
+            'Penguapan cepat seluruh air kapiler sebelum pengikatan awal',
+            'Pelarutan oksida besi di dalam klinker semen'
+          ],
+          answer: 0,
+          explanation: 'Molekul polimer PCE menempel pada butiran semen dan mencegah flokulasi melalui efek halangan sterik dan tolakan muatan, sehingga kelecakan (workability) tinggi pada kadar air rendah.'
+        }
+      ],
+
+      sessionQuestions: [],
+      answers: [],
+      currentIndex: 0,
+      timerId: null,
+      totalSeconds: 1200,
+      secondsLeft: 1200,
+      violations: 0,
+      lastViolationStamp: 0,
+      lastSubmissionPayload: null,
+      verifyCode: '',
+
+      fisherYates(array) {
+        const arr = [...array];
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      },
+
+      startExam() {
+        if (!app.ensureIdentityReady()) return;
+
+        // Acak urutan 16 soal dan opsi A-D secara unik
+        this.sessionQuestions = this.fisherYates(this.questionBank).map((item) => {
+          const mappedOpts = item.options.map((optText, idx) => ({
+            text: optText,
+            isCorrect: idx === item.answer
+          }));
+          const shuffledOpts = this.fisherYates(mappedOpts);
+          return {
+            topic: item.topic,
+            question: item.question,
+            options: shuffledOpts.map(o => o.text),
+            correctIdx: shuffledOpts.findIndex(o => o.isCorrect),
+            explanation: item.explanation
+          };
+        });
+
+        this.answers = new Array(this.sessionQuestions.length).fill(null);
+        this.currentIndex = 0;
+        this.violations = 0;
+        this.lastViolationStamp = 0;
+        this.totalSeconds = EXAM_DURATION_MINUTES * 60;
+        this.secondsLeft = this.totalSeconds;
+
+        app.setExamLockState(true);
+
+        document.getElementById('exam-intro-box').classList.add('hidden');
+        document.getElementById('exam-result-box').classList.add('hidden');
+        document.getElementById('exam-active-box').classList.remove('hidden');
+
+        document.getElementById('exam-hud-name').textContent = app.studentName;
+        document.getElementById('exam-hud-nim').textContent = app.studentNim;
+        document.getElementById('exam-hud-tabcount').textContent = `0/${MAX_TAB_VIOLATIONS}`;
+
+        this.renderNavButtons();
+        this.renderCurrentQuestion();
+        this.startTimer();
+        soundFX.playClick();
+        showToast('Ujian dimulai! Tab materi dikunci dan waktu berjalan.', 'info');
+      },
+
+      startTimer() {
+        if (this.timerId) clearInterval(this.timerId);
+        this.updateTimerText();
+        this.timerId = setInterval(() => {
+          this.secondsLeft--;
+          this.updateTimerText();
+          if (this.secondsLeft <= 0) {
+            this.submitExam('Waktu pengerjaan telah habis! Jawaban dikumpulkan otomatis.');
+          }
+        }, 1000);
+      },
+
+      updateTimerText() {
+        const m = Math.floor(Math.max(0, this.secondsLeft) / 60);
+        const s = Math.max(0, this.secondsLeft) % 60;
+        document.getElementById('exam-hud-timer').textContent =
+          `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      },
+
+      handleTabViolation(reason) {
+        const now = Date.now();
+        if (now - this.lastViolationStamp < 1500) return;
+        this.lastViolationStamp = now;
+
+        this.violations++;
+        soundFX.playWrong();
+        document.getElementById('exam-hud-tabcount').textContent = `${this.violations}/${MAX_TAB_VIOLATIONS}`;
+
+        if (this.violations > MAX_TAB_VIOLATIONS) {
+          document.getElementById('modal-anticheat').classList.add('hidden');
+          this.submitExam(`Batas pindah tab terlampaui (${this.violations}x). Ujian dikumpulkan otomatis.`);
+          return;
+        }
+
+        document.getElementById('anticheat-counter').textContent = `${this.violations} / ${MAX_TAB_VIOLATIONS}`;
+        document.getElementById('anticheat-reason-text').textContent =
+          `Terdeteksi: ${reason}. Pelanggaran ke-3 akan otomatis menghentikan dan mengumpulkan ujian Anda.`;
+        document.getElementById('modal-anticheat').classList.remove('hidden');
+      },
+
+      closeWarningModal() {
+        document.getElementById('modal-anticheat').classList.add('hidden');
+      },
+
+      renderNavButtons() {
+        const container = document.getElementById('exam-nav-buttons');
+        container.innerHTML = this.sessionQuestions.map((_, idx) => {
+          const active = idx === this.currentIndex;
+          const answered = this.answers[idx] !== null;
+          let cls = 'py-1.5 rounded-lg font-mono text-xs font-bold border transition ';
+          if (active) {
+            cls += 'bg-amberAccent text-white border-amberAccent ring-2 ring-amberAccent/40';
+          } else if (answered) {
+            cls += 'bg-forest text-cream border-forest';
+          } else {
+            cls += 'bg-cream text-forest border-sage/30 hover:bg-sageLight';
+          }
+          return `<button onclick="examMode.jumpTo(${idx})" class="${cls}">${idx + 1}</button>`;
+        }).join('');
+
+        const totalAnswered = this.answers.filter(a => a !== null).length;
+        document.getElementById('exam-hud-answered').textContent = `${totalAnswered} / 16 Terjawab`;
+        document.getElementById('exam-hud-bar').style.width = `${(totalAnswered / 16) * 100}%`;
+      },
+
+      jumpTo(idx) {
+        soundFX.playClick();
+        this.currentIndex = idx;
+        this.renderNavButtons();
+        this.renderCurrentQuestion();
+      },
+
+      renderCurrentQuestion() {
+        const q = this.sessionQuestions[this.currentIndex];
+        document.getElementById('exam-q-index').textContent = this.currentIndex + 1;
+        document.getElementById('exam-q-topic').textContent = q.topic;
+        document.getElementById('exam-q-text').textContent = `${this.currentIndex + 1}. ${q.question}`;
+
+        const letters = ['A', 'B', 'C', 'D'];
+        const chosen = this.answers[this.currentIndex];
+        const listEl = document.getElementById('exam-options-list');
+
+        listEl.innerHTML = q.options.map((opt, idx) => {
+          const isSelected = chosen === idx;
+          return `
+            <button onclick="examMode.pickOption(${idx})"
+              class="text-left p-4 rounded-2xl border-2 transition flex items-center gap-3.5 ${
+                isSelected
+                  ? 'border-forest bg-sageLight shadow-xs'
+                  : 'border-sage/25 bg-cream/40 hover:bg-sageLight/50 hover:border-forest'
+              }">
+              <span class="w-9 h-9 rounded-xl font-mono font-bold text-sm flex items-center justify-center shrink-0 ${
+                isSelected ? 'bg-forest text-amberLight' : 'bg-white border border-sage/30 text-forest'
+              }">
+                ${letters[idx]}
+              </span>
+              <span class="text-xs sm:text-sm font-semibold text-forest leading-snug">${opt}</span>
+            </button>
+          `;
+        }).join('');
+
+        document.getElementById('exam-btn-prev').disabled = this.currentIndex === 0;
+        document.getElementById('exam-btn-prev').classList.toggle('opacity-40', this.currentIndex === 0);
+        document.getElementById('exam-btn-next').classList.toggle('hidden', this.currentIndex === this.sessionQuestions.length - 1);
+      },
+
+      pickOption(optIdx) {
+        soundFX.playClick();
+        this.answers[this.currentIndex] = optIdx;
+        this.renderNavButtons();
+        this.renderCurrentQuestion();
+      },
+
+      prev() {
+        if (this.currentIndex > 0) this.jumpTo(this.currentIndex - 1);
+      },
+
+      next() {
+        if (this.currentIndex < this.sessionQuestions.length - 1) this.jumpTo(this.currentIndex + 1);
+      },
+
+      requestSubmit() {
+        const unanswered = this.answers.filter(a => a === null).length;
+        if (unanswered > 0 && !this._confirmOnce) {
+          this._confirmOnce = true;
+          showToast(`Masih ada ${unanswered} soal belum terjawab. Klik Selesai & Kumpulkan sekali lagi untuk mengakhiri.`, 'info');
+          setTimeout(() => { this._confirmOnce = false; }, 4500);
+          return;
+        }
+        this.submitExam('Jawaban Anda telah berhasil direkam!');
+      },
+
+      generateVerificationCode(name, nim, score) {
+        const raw = `${name}|${nim}|${score}|${Date.now()}`;
+        let hash = 0;
+        for (let i = 0; i < raw.length; i++) {
+          hash = ((hash << 5) - hash) + raw.charCodeAt(i);
+          hash |= 0;
+        }
+        return `LHB-${Math.abs(hash).toString(16).toUpperCase().padStart(6, '0').slice(0, 6)}`;
+      },
+
+      async submitExam(statusMessage) {
+        if (this.timerId) {
+          clearInterval(this.timerId);
+          this.timerId = null;
+        }
+        document.getElementById('modal-anticheat').classList.add('hidden');
+        app.setExamLockState(false);
+
+        let correctCount = 0;
+        const summaryTokens = [];
+        const reviewHtml = [];
+
+        this.sessionQuestions.forEach((q, idx) => {
+          const userPick = this.answers[idx];
+          const isRight = userPick !== null && userPick === q.correctIdx;
+          if (isRight) correctCount++;
+
+          const userText = userPick !== null ? q.options[userPick] : 'Tidak Dijawab';
+          const keyText = q.options[q.correctIdx];
+          summaryTokens.push(`S${idx + 1}:${isRight ? 'B' : 'S'}`);
+
+          reviewHtml.push(`
+            <div class="p-4 rounded-2xl border ${isRight ? 'bg-sageLight/40 border-sage/30' : 'bg-red-50 border-red-200'} space-y-1.5">
+              <div class="flex items-start justify-between gap-2">
+                <p class="font-bold text-forest">Soal ${idx + 1}: <span class="font-normal text-gray-800">${q.question}</span></p>
+                <span class="px-2.5 py-0.5 rounded font-mono text-xs font-bold shrink-0 ${isRight ? 'bg-forest text-cream' : 'bg-red-600 text-white'}">
+                  ${isRight ? 'BENAR' : 'SALAH'}
+                </span>
+              </div>
+              <p class="text-xs font-semibold ${isRight ? 'text-forest' : 'text-red-700'}">
+                Jawaban Anda: ${userText} ${isRight ? '✓' : `| Kunci Jawaban: ${keyText}`}
+              </p>
+              <p class="text-xs text-gray-700 bg-white/85 p-2.5 rounded-xl border border-sage/15">
+                <strong>Pembahasan:</strong> ${q.explanation}
+              </p>
+            </div>
+          `);
+        });
+
+        const score100 = Math.round((correctCount / 16) * 100);
+        const elapsed = Math.max(1, this.totalSeconds - this.secondsLeft);
+        const durText = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`;
+        this.verifyCode = this.generateVerificationCode(app.studentName, app.studentNim, score100);
+
+        this.lastSubmissionPayload = {
+          nama: app.studentName,
+          nim: app.studentNim,
+          skor: score100,
+          benar: `${correctCount}/16`,
+          pelanggaran: this.violations,
+          durasi: durText,
+          detail: `[${this.verifyCode}] ${summaryTokens.join(', ')}`
+        };
+
+        // Tampilkan layar hasil mahasiswa
+        document.getElementById('exam-active-box').classList.add('hidden');
+        document.getElementById('exam-result-box').classList.remove('hidden');
+
+        document.getElementById('res-verify-code').textContent = `KODE: ${this.verifyCode}`;
+        document.getElementById('res-name').textContent = app.studentName;
+        document.getElementById('res-nim').textContent = app.studentNim;
+        document.getElementById('res-meta').textContent = `Waktu Selesai: ${new Date().toLocaleString('id-ID')} · Durasi: ${durText}`;
+        document.getElementById('res-score').textContent = `${score100} / 100`;
+        document.getElementById('res-detail-stat').textContent = `Benar: ${correctCount}/16 soal · Pelanggaran Layar: ${this.violations}x`;
+        document.getElementById('res-review-list').innerHTML = reviewHtml.join('');
+
+        soundFX.playCorrect();
+        showToast(statusMessage, 'success');
+
+        // Kirim otomatis ke Google Sheets secara diam-diam di latar belakang
+        this.silentSyncToSheet();
+      },
+
+      async silentSyncToSheet() {
+        if (
+          typeof DEFAULT_SHEET_URL !== 'string' ||
+          DEFAULT_SHEET_URL === 'TEMPEL_URL_GOOGLE_SCRIPT_DISINI' ||
+          !DEFAULT_SHEET_URL.startsWith('http')
+        ) {
+          return;
+        }
+        try {
+          await fetch(DEFAULT_SHEET_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(this.lastSubmissionPayload)
+          });
+        } catch (err) {
+          // Diam-diam gagal tanpa mengganggu tampilan mahasiswa
+        }
+      },
+
+      getReportString() {
+        const p = this.lastSubmissionPayload || {
+          nama: '-', nim: '-', skor: 0, benar: '0/16', pelanggaran: 0, durasi: '00:00', detail: '-'
+        };
+        return [
+          '====================================================',
+          'BUKTI HASIL UJIAN — LAB HIDROKARBON INTERAKTIF',
+          '====================================================',
+          `Kode Verifikasi    : ${this.verifyCode || '-'}`,
+          `Nama Lengkap       : ${p.nama}`,
+          `NIM / Kelas        : ${p.nim}`,
+          `Waktu Pengumpulan  : ${new Date().toLocaleString('id-ID')}`,
+          `Nilai Akhir        : ${p.skor} / 100 (${p.benar} benar)`,
+          `Durasi Pengerjaan  : ${p.durasi}`,
+          `Pelanggaran Layar  : ${p.pelanggaran} kali`,
+          '----------------------------------------------------',
+          `Rincian Jawaban    : ${p.detail}`,
+          '===================================================='
+        ].join('\n');
+      },
+
+      copyReport() {
+        const text = this.getReportString();
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Bukti rapor hasil ujian berhasil disalin!', 'success');
+        } catch (e) {
+          showToast('Gagal menyalin bukti rapor.', 'error');
+        }
+        document.body.removeChild(ta);
+      },
+
+      downloadReportTxt() {
+        const text = this.getReportString();
+        const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Bukti_Ujian_Hidrokarbon_${(app.studentName || 'Peserta').replace(/\s+/g, '_')}.txt`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('File bukti rapor (.txt) berhasil diunduh!', 'success');
+      },
+
+      resetToIntro() {
+        document.getElementById('exam-result-box').classList.add('hidden');
+        document.getElementById('exam-active-box').classList.add('hidden');
+        document.getElementById('exam-intro-box').classList.remove('hidden');
+      }
+    };
+
+    window.onload = function () {
+      app.init();
+    };
+  </script>
+</body>
+</html>
